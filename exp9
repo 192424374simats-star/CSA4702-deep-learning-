@@ -1,0 +1,58 @@
+
+import numpy as np
+from scipy.linalg import inv, det
+
+# 1. Create square and rectangular matrices
+A = np.array([
+    [1, 2, 3],
+    [0, 1, 4],
+    [5, 6, 0]
+], dtype=float)
+
+B = np.array([
+    [1, 2, 3],
+    [2, 4, 6],
+    [3, 6, 9]
+], dtype=float)
+
+C = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+], dtype=float)
+
+# 2. Check matrix properties
+def analyze_matrix(M, name):
+    print("\n", name)
+    print("Matrix:\n", M)
+    print("Rank:", np.linalg.matrix_rank(M))
+
+    if M.shape[0] == M.shape[1]:
+        determinant = det(M)
+        print("Determinant:", round(determinant, 4))
+
+        if not np.isclose(determinant, 0):
+            print("Invertible: Yes")
+            inverse = inv(M)
+            print("Inverse:\n", np.round(inverse, 3))
+            print("Matrix × Inverse:\n",
+                  np.round(M @ inverse, 3))
+        else:
+            print("Invertible: No")
+            print("Inverse does not exist.")
+    else:
+        print("Determinant: Not defined for rectangular matrices")
+        print("Inverse: Not defined for rectangular matrices")
+
+# 3. Analyze the matrices
+analyze_matrix(A, "Matrix A: Independent columns")
+analyze_matrix(B, "Matrix B: Dependent columns")
+analyze_matrix(C, "Matrix C: Rectangular matrix")
+
+# 4. Introduce linearly dependent columns
+D = np.array([
+    [1, 2, 3],
+    [4, 5, 9],
+    [7, 8, 15]
+], dtype=float)
+
+analyze_matrix(D, "Matrix D: Third column = first + second")
