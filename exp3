@@ -1,0 +1,97 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.stats import bernoulli, binom, poisson, uniform, norm
+
+np.random.seed(42)
+
+# 1. Generate samples
+n = 1000
+
+b = bernoulli.rvs(0.5, size=n)
+bi = binom.rvs(10, 0.5, size=n)
+p = poisson.rvs(4, size=n)
+u = uniform.rvs(0, 10, size=n)
+g = norm.rvs(50, 10, size=n)
+
+# Plot distributions
+fig, ax = plt.subplots(2, 3, figsize=(12, 7))
+
+# Bernoulli
+x = np.array([0, 1])
+ax[0, 0].hist(b, bins=[-0.5, 0.5, 1.5], density=True)
+ax[0, 0].plot(x, bernoulli.pmf(x, 0.5), 'ro')
+ax[0, 0].set_title("Bernoulli Distribution")
+
+# Binomial
+x = np.arange(0, 11)
+ax[0, 1].hist(bi, bins=np.arange(-0.5, 11.5), density=True)
+ax[0, 1].plot(x, binom.pmf(x, 10, 0.5), 'ro')
+ax[0, 1].set_title("Binomial Distribution")
+
+# Poisson
+x = np.arange(0, 15)
+ax[0, 2].hist(p, bins=np.arange(-0.5, 15.5), density=True)
+ax[0, 2].plot(x, poisson.pmf(x, 4), 'ro')
+ax[0, 2].set_title("Poisson Distribution")
+
+# Uniform
+x = np.linspace(0, 10, 100)
+ax[1, 0].hist(u, bins=25, density=True, alpha=0.6)
+ax[1, 0].plot(x, uniform.pdf(x, 0, 10), 'r')
+ax[1, 0].set_title("Uniform Distribution")
+
+# Gaussian
+x = np.linspace(10, 90, 100)
+ax[1, 1].hist(g, bins=25, density=True, alpha=0.6)
+ax[1, 1].plot(x, norm.pdf(x, 50, 10), 'r')
+ax[1, 1].set_title("Gaussian Distribution")
+
+ax[1, 2].axis("off")
+plt.tight_layout()
+plt.show()
+
+# 2. Bayes' Theorem
+prevalence = 0.01
+sensitivity = 0.95
+specificity = 0.90
+
+positive = sensitivity * prevalence
+false_positive = (1 - specificity) * (1 - prevalence)
+
+posterior = positive / (positive + false_positive)
+
+print("P(Disease | Positive):", round(posterior, 4))
+print("Percentage:", round(posterior * 100, 2), "%")
+
+# 3. Simulate 100,000 patients
+N = 100000
+
+disease = np.random.rand(N) < prevalence
+test_positive = np.where(
+    disease,
+    np.random.rand(N) < sensitivity,
+    np.random.rand(N) < (1 - specificity)
+)
+
+actual_positive = np.sum(disease & test_positive)
+total_positive = np.sum(test_positive)
+
+empirical = actual_positive / total_positive
+
+print("\nEmpirical Probability:", round(empirical, 4))
+print("Empirical Percentage:", round(empirical * 100, 2), "%")
+
+# 4. Posterior probability for different prevalence values
+prev = np.linspace(0.001, 0.20, 200)
+
+post = (sensitivity * prev) / (
+    sensitivity * prev + (1 - specificity) * (1 - prev)
+)
+
+plt.plot(prev * 100, post * 100)
+plt.xlabel("Disease Prevalence (%)")
+plt.ylabel("P(Disease | Positive) (%)")
+plt.title("Posterior Probability vs Disease Prevalence")
+plt.grid(True)
+plt.show()
