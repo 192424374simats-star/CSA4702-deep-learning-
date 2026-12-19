@@ -1,0 +1,55 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.stats import entropy
+
+# 1. True weather distribution for 30 days
+true = np.array([15, 10, 5]) / 30
+
+# Two weather prediction models
+model1 = np.array([0.5, 0.3, 0.2])
+model2 = np.array([0.7, 0.2, 0.1])
+
+print("True Distribution:", true)
+
+# 2. Entropy of true distribution
+H = entropy(true, base=2)
+print("\nEntropy:", round(H, 4), "bits")
+
+# 3. Cross-entropy and KL divergence
+for name, model in [("Model 1", model1), ("Model 2", model2)]:
+    CE = -np.sum(true * np.log2(model))
+    KL = entropy(true, model, base=2)
+
+    print("\n", name)
+    print("Cross-Entropy:", round(CE, 4))
+    print("KL Divergence:", round(KL, 4))
+    print("Entropy + KL:", round(H + KL, 4))
+
+# 4. Verify cross-entropy = entropy + KL divergence
+print("\nVerification for Model 1:")
+CE1 = -np.sum(true * np.log2(model1))
+KL1 = entropy(true, model1, base=2)
+print("Cross-Entropy =", round(CE1, 4))
+print("Entropy + KL =", round(H + KL1, 4))
+
+# 5. KL divergence is asymmetric
+P = np.array([0.7, 0.2, 0.1])
+Q = np.array([0.5, 0.3, 0.2])
+
+print("\nKL(P || Q):", round(entropy(P, Q, base=2), 4))
+print("KL(Q || P):", round(entropy(Q, P, base=2), 4))
+
+# 6. Binary Cross-Entropy Loss
+y_true = 1
+prob = np.linspace(0.01, 0.99, 100)
+
+loss = -(y_true * np.log(prob) +
+         (1 - y_true) * np.log(1 - prob))
+
+plt.plot(prob, loss)
+plt.xlabel("Predicted Probability of Positive Class")
+plt.ylabel("Binary Cross-Entropy Loss")
+plt.title("Binary Cross-Entropy Loss")
+plt.grid(True)
+plt.show()
