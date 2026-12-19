@@ -1,0 +1,201 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+import tensorflow as tf
+from tensorflow import keras
+
+np.random.seed(42)
+tf.random.set_seed(42)
+
+# -------------------------------------------------
+# PART 1: Optimizers from scratch
+# -------------------------------------------------
+
+# Loss function: L(x, y) = 0.5 * (x^2 + 10*y^2)
+def loss(p):
+    return 0.5 * (p[0]**2 + 10 * p[1]**2)
+
+def gradient(p):
+    return np.array([p[0], 10 * p[1]])
+
+start = np.array([4.0, 4.0])
+lr = 0.08
+steps = 60
+
+# Batch Gradient Descent
+p = start.copy()
+batch_path = [p.copy()]
+
+for i in range(steps):
+    p = p - lr * gradient(p)
+    batch_path.append(p.copy())
+
+# SGD: uses a noisy gradient to represent one sample
+p = start.copy()
+sgd_path = [p.copy()]
+
+for i in range(steps):
+    noise = np.random.normal(0, 0.5, 2)
+    g = gradient(p) + noise
+    p = p - lr * g
+    sgd_path.append(p.copy())
+
+# Momentum
+p = start.copy()
+velocity = np.zeros(2)
+momentum_path = [p.copy()]
+beta = 0.9
+
+for i in range(steps):
+    velocity = beta * velocity + gradient(p)
+    p = p - lr * velocity
+    momentum_path.append(p.copy())
+
+# Plot loss contour and optimizer paths
+x = np.linspace(-5, 5, 150)
+y = np.linspace(-5, 5, 150)
+X, Y = np.meshgrid(x, y)
+Z = 0.5 * (X**2 + 10 * Y**2)
+
+plt.figure(figsize=(8, 6))
+plt.contour(X, Y, Z, levels=25)
+plt.plot(*np.array(batch_path).T, "o-", markersize=2,
+         label="Batch GD")
+plt.plot(*np.array(sgd_path).T, "o-", markersize=2,
+         label="SGD")
+plt.plot(*np.array(momentum_path).T, "o-", markersize=2,
+         label="Momentum")
+plt.scatter(0, 0, color="red", label="Minimum")
+plt.xlabel("Parameter x")
+plt.ylabel("Parameter y")
+plt.title("Optimizer Paths on Loss Contour")
+plt.legend()
+plt.show()
+
+# -------------------------------------------------
+# PART 2: Delivery-time regression using Keras
+# -------------------------------------------------
+
+# Features: distance, traffic, weight, time of day
+n = 1000
+
+distance = np.random.uniform(1, 30, n)
+traffic = np.random.uniform(1, 10, n)
+weight = np.random.uniform(1, 20, n)
+time_of_day = np.random.uniform(0, 23, n)
+
+# Target: simulated delivery time in minutes
+delivery_time = (
+    5 + 2.0 * distance + 1.5 * traffic
+    + 0.3 * weight
+    + 0.2 * np.abs(time_of_day - 13)
+    + np.random.normal(0, 3, n)
+)
+
+X_data = np.column_stack(
+    [distance, traffic, weight, time_of_day]
+).astype("float32")
+
+y_data = delivery_time.astype("float32")
+
+# Normalize input features
+X_data = (
+    X_data - X_data.mean(axis=0)
+) / (X_data.std(axis=0) + 1e-8)
+
+# Split into training and testing sets
+X_train, X_test = X_data[:800], X_data[800:]
+y_train, y_test = y_data[:800], y_data[800:]
+
+def build_model():
+    model = keras.Sequential([
+        keras.layers.Input(shape=(4,)),
+        keras.layers.Dense(16, activation="relu"),
+        keras.layers.Dense(8, activation="relu"),
+        keras.layers.Dense(1)
+    ])
+    return model
+
+optimizers = {
+    "SGD": keras.optimizers.SGD(learning_rate=0.01),
+    "SGD + Momentum": keras.optimizers.SGD(
+        learning_rate=0.01, momentum=0.9
+    ),
+    "Adam": keras.optimizers.Adam(learning_rate=0.01)
+}
+
+histories = {}
+
+for name, optimizer in optimizers.items():
+    tf.keras.backend.clear_session()
+    model = build_model()
+    model.compile(optimizer=optimizer, loss="mse")
+
+    history = model.fit(
+        X_train, y_train,
+        epochs=50,
+        batch_size=32,
+        validation_data=(X_test, y_test),
+        verbose=0
+    )
+
+    histories[name] = history.history["loss"]
+
+    test_loss = model.evaluate(X_test, y_test, verbose=0)
+    print(name, "Test MSE:", round(test_loss, 3))
+
+# Plot training loss
+plt.figure(figsize=(8, 5))
+
+for name, losses in histories.items():
+    plt.plot(losses, label=name)
+
+plt.xlabel("Epoch")
+plt.ylabel("Training MSE")
+plt.title("SGD, Momentum and Adam Comparison")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# -------------------------------------------------
+# PART 3: Learning-rate comparison
+# -------------------------------------------------
+
+learning_rates = [0.001, 0.01, 1.0]
+lr_histories = {}
+
+for rate in learning_rates:
+    tf.keras.backend.clear_session()
+    model = build_model()
+    model.compile(
+        optimizer=keras.optimizers.SGD(
+            learning_rate=rate
+        ),
+        loss="mse"
+    )
+
+    history = model.fit(
+        X_train, y_train,
+        epochs=30,
+        batch_size=32,
+        verbose=0
+    )
+
+    lr_histories[rate] = history.history["loss"]
+
+    print(
+        "Learning rate:", rate,
+        "Final loss:", round(history.history["loss"][-1], 3)
+    )
+
+plt.figure(figsize=(8, 5))
+
+for rate, losses in lr_histories.items():
+    plt.plot(losses, label=f"LR = {rate}")
+
+plt.xlabel("Epoch")
+plt.ylabel("Training MSE")
+plt.title("Effect of Learning Rate")
+plt.legend()
+plt.grid(True)
+plt.show()
