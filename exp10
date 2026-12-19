@@ -1,0 +1,74 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+from skimage import data, color
+
+# 1. Load a grayscale image
+image = color.rgb2gray(data.astronaut())
+image = image[::4, ::4]  # Reduce image size for faster processing
+
+A = image.astype(float)
+
+print("Original image shape:", A.shape)
+
+# 2. Compute SVD
+U, S, VT = np.linalg.svd(A, full_matrices=False)
+
+print("SVD completed successfully")
+
+# 3. Select numbers of singular values
+values = [5, 20, 50, 100]
+
+m, n = A.shape
+original_size = m * n
+results = []
+
+for k in values:
+    # Reconstruct image using k singular values
+    compressed = U[:, :k] @ np.diag(S[:k]) @ VT[:k, :]
+
+    # Keep pixel values between 0 and 1
+    compressed = np.clip(compressed, 0, 1)
+
+    # Calculate reconstruction error
+    error = np.linalg.norm(A - compressed, "fro") / np.linalg.norm(A, "fro")
+
+    # Compression ratio based on stored SVD values
+    compressed_size = k * (m + n + 1)
+    ratio = original_size / compressed_size
+
+    results.append((k, compressed, error, ratio))
+
+    print("\nSingular values:", k)
+    print("Relative reconstruction error:", round(error, 4))
+    print("Compression ratio:", round(ratio, 2), ": 1")
+
+# 4. Display original and reconstructed images
+fig, axes = plt.subplots(1, 5, figsize=(15, 4))
+
+axes[0].imshow(A, cmap="gray")
+axes[0].set_title("Original")
+axes[0].axis("off")
+
+for i, (k, compressed, error, ratio) in enumerate(results):
+    axes[i + 1].imshow(compressed, cmap="gray")
+    axes[i + 1].set_title(
+        f"k={k}\nError={error:.3f}"
+    )
+    axes[i + 1].axis("off")
+
+plt.tight_layout()
+plt.show()
+
+# 5. Plot reconstruction error
+plt.figure(figsize=(7, 4))
+plt.plot(
+    values,
+    [item[2] for item in results],
+    "o-"
+)
+plt.xlabel("Number of Singular Values")
+plt.ylabel("Relative Reconstruction Error")
+plt.title("SVD Reconstruction Error")
+plt.grid(True)
+plt.show()
